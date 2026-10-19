@@ -230,9 +230,13 @@ export const useuploadStore = defineStore('upload', {
       const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8080'
 
       try {
+        const token = localStorage.getItem('softplan_token')
         const response = await fetch(`${baseUrl.replace(/\/$/, '')}/api/importacao`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {})
+          },
           body: JSON.stringify({
             nomeArquivo: this.arquivo?.name || '',
             dados: this.dadosTratados

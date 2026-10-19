@@ -3,22 +3,22 @@ package com.example.Backend.controller;
 import com.example.Backend.dto.ConsultorRequest;
 import com.example.Backend.dto.ContaUsuarioDTO;
 import com.example.Backend.dto.LoginRequest;
+import com.example.Backend.dto.PasswordChangeRequest;
 import com.example.Backend.dto.UsuarioRequest;
 import com.example.Backend.dto.UsuarioDTO;
+import com.example.Backend.security.JwtService;
 import com.example.Backend.service.ContaUsuarioService;
+import com.example.Backend.service.PasswordChangeService;
 import com.example.Backend.service.UsuarioService;
 import jakarta.validation.Valid;
 import java.util.List;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
+import java.util.Map;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContext;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -36,25 +36,25 @@ public class UsuarioController {
 
 	private final UsuarioService service;
 	private final ContaUsuarioService contaUsuarioService;
+	private final PasswordChangeService passwordChangeService;
 	private final AuthenticationManager authenticationManager;
-	private final SecurityContextRepository securityContextRepository;
+	private final JwtService jwtService;
 
 	public UsuarioController(
 			UsuarioService service,
 			ContaUsuarioService contaUsuarioService,
+			PasswordChangeService passwordChangeService,
 			AuthenticationManager authenticationManager,
-			SecurityContextRepository securityContextRepository) {
+			JwtService jwtService) {
 		this.service = service;
 		this.contaUsuarioService = contaUsuarioService;
+		this.passwordChangeService = passwordChangeService;
 		this.authenticationManager = authenticationManager;
-		this.securityContextRepository = securityContextRepository;
+		this.jwtService = jwtService;
 	}
 
 	@PostMapping("/auth/login")
-	public ContaUsuarioDTO login(
-			@Valid @RequestBody LoginRequest request,
-			HttpServletRequest httpRequest,
-			HttpServletResponse httpResponse) {
+	public ResponseEntity<Map<String, Object>> login(@Valid @RequestBody LoginRequest request) {
 		Authentication authentication;
 		try {
 			authentication = authenticationManager.authenticate(
@@ -62,14 +62,22 @@ public class UsuarioController {
 		} catch (AuthenticationException exception) {
 			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Usuário ou senha inválidos.");
 		}
-		if (httpRequest.getSession(false) != null) {
-			httpRequest.changeSessionId();
+
+		if (authentication == null || !authentication.isAuthenticated()) {
+			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Usuário ou senha inválidos.");
 		}
-		SecurityContext context = SecurityContextHolder.createEmptyContext();
-		context.setAuthentication(authentication);
-		SecurityContextHolder.setContext(context);
-		securityContextRepository.saveContext(context, httpRequest, httpResponse);
-		return contaUsuarioService.buscarPorEmail(request.email());
+
+		String token = jwtService.generateToken(request.email());
+		return ResponseEntity.ok(Map.of(
+				"token", token,
+				"usuario", contaUsuarioService.buscarPorEmail(request.email())
+		));
+	}
+
+	@PostMapping("/auth/password/change")
+	public ResponseEntity<Map<String, String>> alterarSenha(@Valid @RequestBody PasswordChangeRequest request) {
+		passwordChangeService.alterarSenha(request);
+		return ResponseEntity.ok(Map.of("mensagem", "Senha alterada com sucesso."));
 	}
 
 	@GetMapping("/usuarios")

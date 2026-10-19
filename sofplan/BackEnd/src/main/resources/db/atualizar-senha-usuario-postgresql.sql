@@ -1,0 +1,4 @@
+UPDATE usuarios
+SET senha = '<COLE_HASH_BCRYPT_AQUI>'
+WHERE email = '<EMAIL_EXATO_CADASTRADO>'
+RETURNING id, email;

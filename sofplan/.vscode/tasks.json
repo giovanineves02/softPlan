@@ -18,7 +18,7 @@
 			"command": "cmd",
 			"args": [
 				"/c",
-				"cd /d BackEnd && mvnw.cmd spring-boot:run"
+				"cd /d BackEnd && mvnw.cmd spring-boot:run -Dspring-boot.run.arguments=--server.port=8080"
 			],
 			"isBackground": true,
 			"problemMatcher": []

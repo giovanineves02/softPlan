@@ -1,6 +1,5 @@
 <template>
-  <div class="min-h-screen bg-[#030D24] text-white [background-image:radial-gradient(circle_at_18%_0%,rgba(37,99,235,0.18),transparent_34%),radial-gradient(circle_at_90%_30%,rgba(34,211,238,0.07),transparent_28%)]">
-    <main class="mx-auto max-w-[1152px] px-5 pb-12 pt-9 lg:px-8 lg:pt-11">
+  <div>
       <div class="mb-7">
         <p class="mb-3 text-[10px] font-semibold uppercase tracking-[0.28em] text-[#22D3EE]">Upload</p>
         <h1 class="text-3xl font-bold tracking-tight text-white md:text-4xl">Enviar planilha</h1>
@@ -114,7 +113,6 @@
           <p class="mt-1 text-xs text-[#5B80B8]">Escolha uma planilha para carregar a prévia.</p>
         </div>
       </section>
-    </main>
   </div>
 </template>
 

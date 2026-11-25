@@ -11,18 +11,13 @@
     </div>
 
     <main class="relative z-10 flex min-h-[80vh] flex-col items-center justify-center gap-12 px-6 py-16 md:px-12">
-      <section class="escritas">
+      <section id="inicio" class="escritas scroll-mt-6">
         <div class="mx-auto flex max-w-4xl flex-col items-center justify-center gap-4 text-center">
-          <h1 class="text-4xl font-bold tracking-tight text-white md:text-6xl">
-            Gestão de planilhas
-          </h1>
-
-          <h1 class="text-4xl font-bold tracking-tight text-[#4D84F5] md:text-6xl">
-            automatizada
-          </h1>
-
-          <h1 class="text-4xl font-bold tracking-tight text-white md:text-6xl">
-            e dashboards inteligentes
+          <!-- Um único h1 por página; as três linhas são spans dentro dele. -->
+          <h1 class="flex flex-col gap-4 text-4xl font-bold tracking-tight text-white md:text-6xl">
+            <span>Gestão de planilhas</span>
+            <span class="text-[#4D84F5]">automatizada</span>
+            <span>e dashboards inteligentes</span>
           </h1>
           <p class="text-[#93B8FF]/70 leading-tight">
             O SOFTPLAN lê, organiza e transforma seus dados em dashboards<br>
@@ -31,7 +26,7 @@
           </p>
         </div>
       </section>
-      <section class="w-full max-w-6xl py-12">
+      <section id="recursos" class="w-full max-w-6xl scroll-mt-6 py-12">
         <div class="mb-10 text-center">
           <p class="text-[10px] font-medium uppercase tracking-[0.25em] text-[#22D3EE]">Funcionalidades</p>
           <h2 class="mt-3 text-3xl font-bold text-white md:text-4xl">
@@ -51,6 +46,19 @@
             <p class="mt-2 max-w-md text-[11px] leading-relaxed text-[#6e8dce]">{{ feature.description }}</p>
           </article>
         </div>
+      </section>
+
+      <section id="sobre" class="w-full max-w-4xl scroll-mt-6 rounded-lg border border-[#172b5a] bg-[#081333] p-8 text-center">
+        <p class="text-[10px] font-medium uppercase tracking-[0.25em] text-[#22D3EE]">Sobre</p>
+        <h2 class="mt-3 text-2xl font-bold text-white md:text-3xl">Projeto Integrador SENAI</h2>
+        <p class="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-[#6e8dce]">
+          O SOFTPLAN foi desenvolvido no SENAI Robert Mange para automatizar a leitura de planilhas de clientes,
+          validar a qualidade dos dados e transformá-los em indicadores visuais. O sistema une um Front-End em Vue 3,
+          um Back-End em Java (Spring) e uma etapa de análise de dados em Python.
+        </p>
+        <RouterLink to="/login" class="mt-6 inline-block rounded-lg bg-[#2563EB] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#22D3EE] hover:text-[#030D24]">
+          Acessar o sistema
+        </RouterLink>
       </section>
     </main>
     <Footer />

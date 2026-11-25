@@ -1,9 +1,11 @@
-<script setup lang="ts">
+<script setup>
 import { ref } from "vue";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import logo from "../assets/logo.png";
+import { api, salvarToken } from "../composables/useApi";
 
 const router = useRouter();
+const route = useRoute();
 
 const email = ref("");
 const password = ref("");
@@ -11,82 +13,77 @@ const newPassword = ref("");
 const confirmPassword = ref("");
 const erro = ref("");
 const sucesso = ref("");
-const modo = ref<"login" | "recuperar">("login");
+const modo = ref("login"); // "login" ou "recuperar"
 const carregando = ref(false);
 
 async function handleSubmit() {
   erro.value = "";
   sucesso.value = "";
-  carregando.value = true;
 
-  try {
-    const apiUrl = import.meta.env.VITE_API_URL ?? "";
-    if (modo.value === "recuperar") {
-      if (newPassword.value !== confirmPassword.value) {
-        erro.value = "A nova senha e a confirmação não coincidem.";
-        return;
-      }
-
-      const response = await fetch(`${apiUrl}/api/auth/password/change`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: email.value,
-          senhaAnterior: password.value,
-          novaSenha: newPassword.value,
-        }),
-      });
-
-      if (!response.ok) {
-        erro.value = response.status === 401
-          ? "E-mail ou senha anterior inválidos."
-          : response.status === 502
-            ? "O Back-End não está respondendo. Inicie o servidor na porta 8080."
-            : "Não foi possível alterar a senha. Verifique os dados e tente novamente.";
-        return;
-      }
-
-      modo.value = "login";
-      password.value = "";
-      newPassword.value = "";
-      confirmPassword.value = "";
-      sucesso.value = "Senha alterada. Entre com a nova senha.";
-      return;
-    }
-
-    const response = await fetch(`${apiUrl}/api/auth/login`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({ email: email.value, senha: password.value }),
-    });
-
-    if (!response.ok) {
-      erro.value = response.status === 401
-        ? "Usuário ou senha inválidos."
-        : response.status === 502
-          ? "O Back-End não está respondendo. Inicie o servidor na porta 8080 e verifique se ele conseguiu conectar ao banco de dados."
-        : "Não foi possível conectar ao servidor. Tente novamente.";
-      return;
-    }
-
-    const payload = await response.json().catch(() => ({}));
-    if (payload.token) {
-      localStorage.setItem("softplan_token", payload.token);
-    }
-
-    router.push("/upload");
-  } catch {
-    erro.value = "Não foi possível acessar a API. Confirme que o Back-End está iniciado na porta 8080. As credenciais do DBeaver não são usadas neste formulário.";
-  } finally {
-    carregando.value = false;
+  if (modo.value === "recuperar") {
+    await alterarSenha();
+  } else {
+    await fazerLogin();
   }
+}
+
+async function fazerLogin() {
+  carregando.value = true;
+  const { data, error } = await api("/api/auth/login", {
+    method: "POST",
+    body: { email: email.value, senha: password.value },
+  });
+  carregando.value = false;
+
+  if (error) {
+    erro.value = error.status === 401 ? "Usuário ou senha inválidos." : error.message;
+    return;
+  }
+
+  if (!data?.token) {
+    erro.value = "O Back-End não devolveu o token de acesso.";
+    return;
+  }
+
+  salvarToken(data.token);
+  // Volta para a página que o usuário tentou abrir antes do login (ou vai para o dashboard).
+  const destino = typeof route.query.redirect === "string" && route.query.redirect.startsWith("/")
+    ? route.query.redirect
+    : "/dashboard";
+  router.push(destino);
+}
+
+async function alterarSenha() {
+  if (newPassword.value !== confirmPassword.value) {
+    erro.value = "A nova senha e a confirmação não coincidem.";
+    return;
+  }
+
+  carregando.value = true;
+  const { error } = await api("/api/auth/password/change", {
+    method: "POST",
+    body: { email: email.value, senhaAnterior: password.value, novaSenha: newPassword.value },
+  });
+  carregando.value = false;
+
+  if (error) {
+    erro.value = error.status === 401 ? "E-mail ou senha anterior inválidos." : error.message;
+    return;
+  }
+
+  modo.value = "login";
+  password.value = "";
+  newPassword.value = "";
+  confirmPassword.value = "";
+  sucesso.value = "Senha alterada. Entre com a nova senha.";
 }
 
 function voltarParaLanding() {
   router.push("/");
 }
 </script>
+
+
 
 <template>
   <div class="bg-[#030d24] min-h-screen w-full relative overflow-hidden flex flex-col">
@@ -127,9 +124,9 @@ function voltarParaLanding() {
 
         <!-- Heading -->
         <div class="flex flex-col h-[66px] items-center pt-[24px] w-full">
-          <p class="font-bold leading-[42px] text-[#e8f0fe] text-[28px] text-center whitespace-nowrap w-full">
+          <h1 class="font-bold leading-[42px] text-[#e8f0fe] text-[28px] text-center whitespace-nowrap w-full">
             {{ modo === "login" ? "Acesse o SOFTPLAN" : "Alterar senha" }}
-          </p>
+          </h1>
         </div>
 
         <!-- Subtitle -->
@@ -145,7 +142,9 @@ function voltarParaLanding() {
 
         <!-- Inputs -->
         <div class="flex flex-col gap-[14px] pt-[32px] pb-[24px] w-full">
+          <label for="login-email" class="sr-only">E-mail</label>
           <input
+            id="login-email"
             type="email"
             v-model="email"
             placeholder="seu@email.com"
@@ -153,7 +152,9 @@ function voltarParaLanding() {
             required
             class="bg-[rgba(2,8,24,0.7)] border border-[rgba(37,99,235,0.3)] rounded-[10px] h-[51.609px] px-[18px] w-full font-normal text-sm text-[#e8f0fe] placeholder:text-[rgba(232,240,254,0.5)] outline-none focus:border-[rgba(37,99,235,0.7)] transition-colors"
           />
+          <label for="login-senha" class="sr-only">{{ modo === "login" ? "Senha" : "Senha anterior" }}</label>
           <input
+            id="login-senha"
             type="password"
             v-model="password"
             :placeholder="modo === 'login' ? 'Senha' : 'Senha anterior'"
@@ -162,7 +163,9 @@ function voltarParaLanding() {
             class="bg-[rgba(2,8,24,0.7)] border border-[rgba(37,99,235,0.3)] rounded-[10px] h-[51.609px] px-[18px] w-full font-normal text-sm text-[#e8f0fe] placeholder:text-[rgba(232,240,254,0.5)] outline-none focus:border-[rgba(37,99,235,0.7)] transition-colors"
           />
           <template v-if="modo === 'recuperar'">
+            <label for="login-nova-senha" class="sr-only">Nova senha</label>
             <input
+              id="login-nova-senha"
               v-model="newPassword"
               type="password"
               placeholder="Nova senha (mínimo 8 caracteres)"
@@ -172,7 +175,9 @@ function voltarParaLanding() {
               required
               class="bg-[rgba(2,8,24,0.7)] border border-[rgba(37,99,235,0.3)] rounded-[10px] h-[51.609px] px-[18px] w-full font-normal text-sm text-[#e8f0fe] placeholder:text-[rgba(232,240,254,0.5)] outline-none focus:border-[rgba(37,99,235,0.7)] transition-colors"
             />
+            <label for="login-confirmar" class="sr-only">Confirme a nova senha</label>
             <input
+              id="login-confirmar"
               v-model="confirmPassword"
               type="password"
               placeholder="Confirme a nova senha"

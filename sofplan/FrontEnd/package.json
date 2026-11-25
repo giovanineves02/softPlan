@@ -9,8 +9,12 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "chart.js": "^4.6.2",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.9",
     "pinia": "^4.0.3",
     "vue": "^3.5.40",
+    "vue-chartjs": "^5.3.7",
     "vue-router": "^4.6.4",
     "xlsx": "^0.18.5"
   },

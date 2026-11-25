@@ -1,6 +1,5 @@
 <template>
-  <div class="min-h-screen bg-[#030D24] text-white [background-image:radial-gradient(circle_at_18%_0%,rgba(37,99,235,0.18),transparent_34%),radial-gradient(circle_at_90%_30%,rgba(34,211,238,0.07),transparent_28%)]">
-    <main class="mx-auto max-w-[1152px] px-5 pb-12 pt-9 lg:px-8 lg:pt-11">
+  <div>
       <div class="mb-6">
         <p class="mb-2 text-[8px] font-semibold uppercase tracking-[0.28em] text-[#22D3EE]">Análise de dados</p>
         <div class="flex flex-wrap items-end justify-between gap-3">
@@ -33,35 +32,17 @@
         <section class="mt-4 grid gap-3 sm:grid-cols-2">
           <article class="min-h-[259px] rounded-[10px] border border-[#142D5C] bg-[#071632] px-5 py-5">
             <h2 class="text-[10px] font-semibold text-[#EAF1FF]">Distribuição por Segmento</h2>
-            <template v-if="store.dadosDashboard.segmentos.length">
-              <div class="mt-4 flex justify-center">
-                <svg viewBox="0 0 140 140" class="h-[145px] w-[145px] -rotate-90" role="img" aria-label="Gráfico de rosca da distribuição por segmento">
-                  <circle cx="70" cy="70" r="52" fill="none" stroke="#102650" stroke-width="23" />
-                  <circle v-for="(segmento, indice) in segmentosGrafico" :key="segmento.label" cx="70" cy="70" r="52" fill="none" :stroke="cores[indice % cores.length]" stroke-width="23" :stroke-dasharray="`${segmento.comprimento} ${circunferencia}`" :stroke-dashoffset="-segmento.inicio" />
-                </svg>
-              </div>
-              <div class="mt-1 flex flex-wrap justify-center gap-x-2.5 gap-y-1">
-                <span v-for="(segmento, indice) in segmentosGrafico" :key="segmento.label" class="flex items-center gap-1 text-[8px] text-[#8AA6D4]"><i class="h-1.5 w-1.5 rounded-full" :style="{ backgroundColor: cores[indice % cores.length] }" />{{ segmento.label }} <span class="text-[#5B80B8]">{{ segmento.quantidade }}</span></span>
-              </div>
-            </template>
+            <div v-if="store.dadosDashboard.segmentos.length" class="relative mt-4 h-[205px]">
+              <Doughnut :data="dadosPizza" :options="opcoesPizza" aria-label="Gráfico de rosca da distribuição por segmento" />
+            </div>
             <div v-else class="flex h-[205px] items-center justify-center text-center text-[10px] text-[#5B80B8]">Não há uma coluna de segmento nesta planilha.</div>
           </article>
 
           <article class="min-h-[259px] rounded-[10px] border border-[#142D5C] bg-[#071632] px-5 py-5">
             <h2 class="text-[10px] font-semibold text-[#EAF1FF]">Clientes por Nível (A/B/C)</h2>
-            <template v-if="niveisGrafico.length">
-              <div class="mt-5 flex h-[176px]">
-                <div class="flex w-7 flex-col justify-between pb-5 text-right text-[7px] text-[#5074AC]"><span>{{ maxNivel }}</span><span>{{ Math.round(maxNivel * 0.75) }}</span><span>{{ Math.round(maxNivel * 0.5) }}</span><span>{{ Math.round(maxNivel * 0.25) }}</span><span>0</span></div>
-                <div class="relative ml-2 flex flex-1 items-end justify-around border-b border-[#142D5C] pb-0">
-                  <div class="pointer-events-none absolute inset-x-0 top-0 flex h-[calc(100%-20px)] flex-col justify-between"><i v-for="n in 4" :key="n" class="border-t border-dashed border-[#102650]" /></div>
-                  <div v-for="(nivel, indice) in niveisGrafico" :key="nivel.label" class="relative z-[1] flex h-full w-1/4 flex-col items-center justify-end">
-                    <span class="mb-1 text-[8px] text-[#8AA6D4]">{{ nivel.quantidade }}</span>
-                    <div class="w-6 rounded-t-[4px] sm:w-8" :style="{ height: `${Math.max((nivel.quantidade / maxNivel) * 130, nivel.quantidade ? 4 : 0)}px`, backgroundColor: cores[(indice + 1) % cores.length] }" />
-                    <span class="mt-1.5 h-4 text-[7px] text-[#5B80B8]">{{ nivel.label }}</span>
-                  </div>
-                </div>
-              </div>
-            </template>
+            <div v-if="niveisGrafico.length" class="relative mt-4 h-[205px]">
+              <Bar :data="dadosBarras" :options="opcoesBarras" aria-label="Gráfico de barras de clientes por nível" />
+            </div>
             <div v-else class="flex h-[205px] items-center justify-center text-center text-[10px] text-[#5B80B8]">Não há uma coluna de nível de cliente nesta planilha.</div>
           </article>
         </section>
@@ -79,30 +60,68 @@
           </article>
         </section>
       </template>
-    </main>
   </div>
 </template>
 
 <script setup>
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
+import { Doughnut, Bar } from 'vue-chartjs'
+import { Chart as ChartJS, Tooltip, Legend, ArcElement, CategoryScale, LinearScale, BarElement } from 'chart.js'
 import { useuploadStore } from '../store/uploadStore'
+
+// Chart.js precisa registrar as peças que o gráfico usa (fatias, barras, eixos, legenda, tooltip).
+ChartJS.register(Tooltip, Legend, ArcElement, CategoryScale, LinearScale, BarElement)
 
 const router = useRouter()
 const store = useuploadStore()
 const cores = ['#22D3EE', '#4D84F5', '#7AA8FF', '#9A7BFF', '#36C994', '#F4B544']
-const circunferencia = 2 * Math.PI * 52
-const segmentosGrafico = computed(() => {
-  let acumulado = 0
-  return store.dadosDashboard.segmentos.map((item) => {
-    const comprimento = (item.quantidade / store.totalLinhas) * circunferencia
-    const segmento = { ...item, inicio: acumulado, comprimento }
-    acumulado += comprimento
-    return segmento
-  })
-})
+
+// Passo 1: os dados vêm da planilha importada (store).
+// Passo 2: viram dois arrays simples, labels (nomes) e data (valores), que o Chart.js entende.
+// Como são computed, os gráficos se atualizam sozinhos quando uma nova planilha é importada.
+const dadosPizza = computed(() => ({
+  labels: store.dadosDashboard.segmentos.map((item) => item.label),
+  datasets: [{
+    label: 'Clientes',
+    data: store.dadosDashboard.segmentos.map((item) => item.quantidade),
+    backgroundColor: store.dadosDashboard.segmentos.map((_, indice) => cores[indice % cores.length]),
+    borderColor: '#071632',
+    borderWidth: 2
+  }]
+}))
+
 const niveisGrafico = computed(() => store.dadosDashboard.niveis.slice(0, 5))
-const maxNivel = computed(() => Math.max(1, ...niveisGrafico.value.map((item) => item.quantidade)))
+const dadosBarras = computed(() => ({
+  labels: niveisGrafico.value.map((item) => item.label),
+  datasets: [{
+    label: 'Clientes',
+    data: niveisGrafico.value.map((item) => item.quantidade),
+    backgroundColor: '#4D84F5',
+    borderRadius: 4,
+    maxBarThickness: 40
+  }]
+}))
+
+// Passo 3: tudo o que não é dado fica em options (legenda, cores do texto, grade).
+const corTexto = '#8AA6D4'
+const opcoesPizza = {
+  responsive: true,
+  maintainAspectRatio: false,
+  cutout: '62%',
+  plugins: {
+    legend: { position: 'bottom', labels: { color: corTexto, boxWidth: 8, font: { size: 10 } } }
+  }
+}
+const opcoesBarras = {
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: { legend: { display: false } },
+  scales: {
+    x: { ticks: { color: corTexto, font: { size: 10 } }, grid: { display: false } },
+    y: { beginAtZero: true, ticks: { color: corTexto, precision: 0, font: { size: 10 } }, grid: { color: '#102650' } }
+  }
+}
 const formatarMoeda = (valor) => {
   if (valor === null) return '—'
   if (Math.abs(valor) >= 1000000) return `R$ ${(valor / 1000000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mi`

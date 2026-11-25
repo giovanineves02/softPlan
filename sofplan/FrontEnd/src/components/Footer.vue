@@ -2,7 +2,7 @@
   <footer class="bg-transparent px-4 py-8 text-[#0051ff] md:px-12">
     <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 md:flex-row">
       <p class="text-center text-base text-[#6e8dce]">
-        &copy; 2023 SOFTPLAN. Todos os direitos reservados.
+        &copy; 2026 SOFTPLAN. Todos os direitos reservados.
       </p>
 
       <div class="flex items-center gap-4">

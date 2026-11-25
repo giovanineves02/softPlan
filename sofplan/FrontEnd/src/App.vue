@@ -1,18 +1,15 @@
+<!-- Arquivo principal: escolhe o layout de acordo com a rota. -->
+<!-- Páginas privadas (meta.requiresAuth) ganham o AppLayout com Sidebar; as públicas aparecem sozinhas. -->
 <template>
-  <div v-if="mostrarMenu" class="min-h-screen bg-[#030D24] md:flex">
-    <Sidebar />
-    <main class="min-h-screen min-w-0 flex-1">
-      <RouterView />
-    </main>
-  </div>
+  <AppLayout v-if="route.meta.requiresAuth">
+    <RouterView />
+  </AppLayout>
   <RouterView v-else />
 </template>
 
 <script setup>
-import { computed } from 'vue'
 import { useRoute } from 'vue-router'
-import Sidebar from './components/Sidebar.vue'
+import AppLayout from './layouts/AppLayout.vue'
 
 const route = useRoute()
-const mostrarMenu = computed(() => !['Home', 'Login'].includes(route.name))
 </script>

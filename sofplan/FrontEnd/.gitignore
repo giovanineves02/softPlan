@@ -22,3 +22,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Variáveis de ambiente (chaves e URLs) nunca vão para o GitHub
+.env
+.env.*
+!.env.example

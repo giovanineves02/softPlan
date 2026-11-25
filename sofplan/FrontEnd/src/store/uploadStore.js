@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import * as XLSX from 'xlsx'
+import { api } from '../composables/useApi'
 
 const normalizarCabecalho = (texto) => String(texto).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 const normalizarChave = (texto) => normalizarCabecalho(texto).replace(/[^a-z0-9]/g, '')
@@ -227,37 +228,22 @@ export const useuploadStore = defineStore('upload', {
       }
 
       this.enviando = true
-      const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8080'
-
-      try {
-        const token = localStorage.getItem('softplan_token')
-        const response = await fetch(`${baseUrl.replace(/\/$/, '')}/api/importacao`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(token ? { Authorization: `Bearer ${token}` } : {})
-          },
-          body: JSON.stringify({
-            nomeArquivo: this.arquivo?.name || '',
-            dados: this.dadosTratados
-          })
-        })
-
-        const resposta = await response.json().catch(() => null)
-        if (!response.ok) {
-          throw new Error(resposta?.message || resposta?.mensagem || `Falha ao enviar os dados (HTTP ${response.status}).`)
+      const { data, error } = await api('/api/importacao', {
+        method: 'POST',
+        body: {
+          nomeArquivo: this.arquivo?.name || '',
+          dados: this.dadosTratados
         }
+      })
+      this.enviando = false
 
-        this.respostaEnvio = resposta || { sucesso: true }
-        return true
-      } catch (error) {
-        this.erroEnvio = error instanceof TypeError
-          ? 'Não foi possível conectar ao backend. Verifique se o servidor está em execução.'
-          : error.message || 'Ocorreu um erro ao enviar os dados.'
+      if (error) {
+        this.erroEnvio = error.message
         return false
-      } finally {
-        this.enviando = false
       }
+
+      this.respostaEnvio = data || { sucesso: true }
+      return true
     },
 
     limpar() {

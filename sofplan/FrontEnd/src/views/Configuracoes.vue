@@ -1,6 +1,7 @@
 <script setup>
 import { ref } from 'vue'
 import logo from '../assets/logo.png'
+import { api } from '../composables/useApi'
 
 const email = ref('')
 const senhaAnterior = ref('')
@@ -20,42 +21,27 @@ async function alterarSenha() {
   }
 
   carregando.value = true
-  try {
-    const apiUrl = import.meta.env.VITE_API_URL ?? ''
-    const response = await fetch(`${apiUrl}/api/auth/password/change`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        email: email.value,
-        senhaAnterior: senhaAnterior.value,
-        novaSenha: novaSenha.value,
-      }),
-    })
+  const { error } = await api('/api/auth/password/change', {
+    method: 'POST',
+    body: { email: email.value, senhaAnterior: senhaAnterior.value, novaSenha: novaSenha.value },
+    sairSe401: false
+  })
+  carregando.value = false
 
-    if (!response.ok) {
-      erro.value = response.status === 401
-        ? 'E-mail ou senha anterior inválidos.'
-        : response.status === 502
-          ? 'O Back-End não está respondendo. Inicie o servidor na porta 8080.'
-          : 'Não foi possível alterar a senha. Verifique os dados e tente novamente.'
-      return
-    }
-
-    senhaAnterior.value = ''
-    novaSenha.value = ''
-    confirmarSenha.value = ''
-    sucesso.value = 'Senha alterada com sucesso.'
-  } catch {
-    erro.value = 'Não foi possível acessar a API. Confirme que o Back-End está iniciado na porta 8080.'
-  } finally {
-    carregando.value = false
+  if (error) {
+    erro.value = error.status === 401 ? 'E-mail ou senha anterior inválidos.' : error.message
+    return
   }
+
+  senhaAnterior.value = ''
+  novaSenha.value = ''
+  confirmarSenha.value = ''
+  sucesso.value = 'Senha alterada com sucesso.'
 }
 </script>
 
 <template>
-  <div class="min-h-screen bg-[#030D24] text-white [background-image:radial-gradient(circle_at_18%_0%,rgba(37,99,235,0.18),transparent_34%),radial-gradient(circle_at_90%_30%,rgba(34,211,238,0.07),transparent_28%)]">
-    <main class="mx-auto max-w-[1152px] px-5 pb-12 pt-9 lg:px-8 lg:pt-11">
+  <div>
       <div class="mb-8">
         <p class="mb-2 text-[10px] font-semibold uppercase tracking-[0.25em] text-[#22D3EE]">Conta</p>
         <h1 class="text-3xl font-bold tracking-tight text-[#EAF1FF]">Configurações</h1>
@@ -130,6 +116,5 @@ async function alterarSenha() {
           {{ carregando ? 'Salvando...' : 'Salvar nova senha' }}
         </button>
       </form>
-    </main>
   </div>
 </template>

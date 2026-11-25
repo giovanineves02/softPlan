@@ -1,15 +1,19 @@
 <template>
-  <div class="min-h-screen bg-[#030D24] text-white [background-image:radial-gradient(circle_at_18%_0%,rgba(37,99,235,0.18),transparent_34%),radial-gradient(circle_at_90%_30%,rgba(34,211,238,0.07),transparent_28%)]">
-    <main class="mx-auto max-w-[1152px] px-5 pb-12 pt-9 lg:px-8 lg:pt-11">
+  <div>
       <div class="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <p class="mb-3 text-[10px] font-semibold uppercase tracking-[0.28em] text-[#22D3EE]">Análise concluída</p>
           <h1 class="text-3xl font-bold tracking-tight text-white md:text-4xl">Relatório de validação</h1>
           <p class="mt-3 text-sm leading-6 text-[#6E8DCE]">Arquivo analisado: {{ store.arquivo?.name || 'Nenhum arquivo carregado' }}</p>
         </div>
-        <button type="button" class="w-fit cursor-pointer rounded-md border border-[#2250A5] px-4 py-2.5 text-xs font-semibold text-[#93B8FF] transition-colors duration-200 hover:border-[#22D3EE] hover:text-[#22D3EE]" @click="router.push('/upload')">
-          Voltar para importação
-        </button>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="w-fit cursor-pointer rounded-md border border-[#2250A5] px-4 py-2.5 text-xs font-semibold text-[#93B8FF] transition-colors duration-200 hover:border-[#22D3EE] hover:text-[#22D3EE]" @click="router.push('/upload')">
+            Voltar para importação
+          </button>
+          <button v-if="store.arquivo" type="button" class="w-fit cursor-pointer rounded-md bg-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white transition-colors duration-200 hover:bg-[#1D4ED8]" @click="exportarPDF">
+            Exportar PDF
+          </button>
+        </div>
       </div>
 
       <div v-if="!store.arquivo" class="rounded-xl border border-[#1A3972] bg-[#081333]/90 p-6 text-sm text-[#93B8FF] shadow-[0_18px_50px_rgba(0,0,0,0.12)] sm:p-8">
@@ -55,13 +59,14 @@
           <div v-else class="px-6 py-8 text-center text-sm text-[#6E8DCE]">Não há ocorrências para detalhar.</div>
         </section>
       </template>
-    </main>
   </div>
 </template>
 
 <script setup>
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
+import jsPDF from 'jspdf'
+import autoTable from 'jspdf-autotable'
 import { useuploadStore } from '../store/uploadStore'
 
 const router = useRouter()
@@ -72,5 +77,45 @@ const indicadores = computed(() => [
   { label: 'Registros com problema', valor: store.linhasComErro, cor: 'text-rose-300' },
   { label: 'Ocorrências encontradas', valor: store.erros.length, cor: 'text-white' }
 ])
+
+// Gera o relatório em PDF: título, resumo e as tabelas (jspdf-autotable desenha a tabela).
+function exportarPDF() {
+  const doc = new jsPDF()
+  const azul = [37, 99, 235]
+
+  doc.setFontSize(16)
+  doc.text('SOFTPLAN · Relatório de validação', 14, 18)
+  doc.setFontSize(10)
+  doc.text(`Arquivo: ${store.arquivo?.name || '-'}`, 14, 26)
+  doc.text(`Gerado em: ${new Date().toLocaleString('pt-BR')}`, 14, 32)
+
+  autoTable(doc, {
+    startY: 38,
+    head: [['Indicador', 'Valor']],
+    body: indicadores.value.map((item) => [item.label, String(item.valor)]),
+    headStyles: { fillColor: azul }
+  })
+
+  const tiposDeErro = Object.entries(store.errosPorTipo)
+  if (tiposDeErro.length) {
+    autoTable(doc, {
+      startY: doc.lastAutoTable.finalY + 8,
+      head: [['Validação realizada', 'Quantidade']],
+      body: tiposDeErro.map(([tipo, quantidade]) => [tipo, String(quantidade)]),
+      headStyles: { fillColor: azul }
+    })
+
+    autoTable(doc, {
+      startY: doc.lastAutoTable.finalY + 8,
+      head: [['Linha', 'Validação', 'Campo', 'Descrição']],
+      body: store.erros.map((item) => [String(item.linha), item.tipo, item.campo, item.descricao]),
+      headStyles: { fillColor: azul },
+      styles: { fontSize: 8 }
+    })
+  }
+
+  const nomeBase = (store.arquivo?.name || 'planilha').replace(/\.[^.]+$/, '')
+  doc.save(`relatorio-${nomeBase}.pdf`)
+}
 
 </script>

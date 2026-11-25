@@ -1,6 +1,6 @@
 package com.example.Backend.service;
 
-import CTI.BackEnd.model.Consultor;
+import com.example.Backend.model.Consultor;
 import com.example.Backend.dto.ConsultorRequest;
 import com.example.Backend.dto.UsuarioDTO;
 import com.example.Backend.repository.UsuarioRepository;

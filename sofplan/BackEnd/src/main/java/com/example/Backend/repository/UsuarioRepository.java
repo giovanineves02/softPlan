@@ -1,6 +1,6 @@
 package com.example.Backend.repository;
 
-import CTI.BackEnd.model.Consultor;
+import com.example.Backend.model.Consultor;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 

@@ -3,7 +3,9 @@ package com.example.Backend.config;
 import com.example.Backend.repository.ContaUsuarioRepository;
 import com.example.Backend.security.JwtAuthenticationFilter;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
+import org.springframework.security.config.Customizer;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -31,13 +33,14 @@ public class SecurityConfig {
                                              JwtAuthenticationFilter jwtAuthenticationFilter,
                                              DaoAuthenticationProvider authenticationProvider) throws Exception {
         http
-                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+                .cors(Customizer.withDefaults()) // usa o bean corsConfigurationSource abaixo
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        // Só login e troca de senha (que já exige a senha atual) são públicos.
+                        // Cadastro de usuários/consultores e importação exigem token JWT válido.
                         .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/password/change").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/usuarios", "/api/consultores").permitAll()
-                        .requestMatchers("/api/importacao").authenticated()
                         .anyRequest().authenticated())
                 .authenticationProvider(authenticationProvider)
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
@@ -74,13 +77,13 @@ public class SecurityConfig {
                 .orElseThrow(() -> new UsernameNotFoundException("Usuário não encontrado."));
     }
 
+    // Origens liberadas vêm de app.cors.allowed-origins (variável CORS_ALLOWED_ORIGINS),
+    // separadas por vírgula. Ex.: http://localhost:*,https://softplan.vercel.app
     @Bean
-    CorsConfigurationSource corsConfigurationSource() {
+    CorsConfigurationSource corsConfigurationSource(
+            @Value("${app.cors.allowed-origins:http://localhost:*,http://127.0.0.1:*}") List<String> allowedOrigins) {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOriginPatterns(List.of(
-                "http://localhost:*",
-                "http://127.0.0.1:*"
-        ));
+        configuration.setAllowedOriginPatterns(allowedOrigins.stream().map(String::trim).filter(origem -> !origem.isEmpty()).toList());
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("Content-Type", "Authorization"));
         configuration.setAllowCredentials(true);

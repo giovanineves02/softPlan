@@ -7,7 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import CTI.BackEnd.model.Usuario;
+import com.example.Backend.model.Usuario;
 import com.example.Backend.dto.PasswordChangeRequest;
 import com.example.Backend.repository.ContaUsuarioRepository;
 import java.util.Optional;

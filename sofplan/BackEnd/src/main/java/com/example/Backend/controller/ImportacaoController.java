@@ -1,6 +1,7 @@
 package com.example.Backend.controller;
 
 import com.example.Backend.dto.ImportacaoRequest;
+import com.example.Backend.service.PythonEtlService;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -13,6 +14,12 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/importacao")
 public class ImportacaoController {
 
+    private final PythonEtlService pythonEtlService;
+
+    public ImportacaoController(PythonEtlService pythonEtlService) {
+        this.pythonEtlService = pythonEtlService;
+    }
+
     @PostMapping
     public ResponseEntity<Map<String, Object>> importar(@RequestBody ImportacaoRequest request) {
         if (request.dados() == null || request.dados().isEmpty()) {
@@ -22,11 +29,14 @@ public class ImportacaoController {
             ));
         }
 
+        boolean enviado = pythonEtlService.enviarDadosParaPython(System.currentTimeMillis(), request.dados());
+
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(Map.of(
                 "sucesso", true,
-                "mensagem", "Dados recebidos pelo backend.",
+                "mensagem", enviado ? "Dados recebidos pelo backend e enviados ao Python." : "Dados recebidos pelo backend, mas o ETL Python não respondeu com sucesso.",
                 "nomeArquivo", request.nomeArquivo() == null ? "" : request.nomeArquivo(),
-                "totalRegistros", request.dados().size()
+                "totalRegistros", request.dados().size(),
+                "etlEnviado", enviado
         ));
     }
 }

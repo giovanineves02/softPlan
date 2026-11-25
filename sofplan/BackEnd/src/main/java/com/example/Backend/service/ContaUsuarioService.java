@@ -1,6 +1,6 @@
 package com.example.Backend.service;
 
-import CTI.BackEnd.model.Usuario;
+import com.example.Backend.model.Usuario;
 import com.example.Backend.dto.ContaUsuarioDTO;
 import com.example.Backend.dto.UsuarioRequest;
 import com.example.Backend.repository.ContaUsuarioRepository;

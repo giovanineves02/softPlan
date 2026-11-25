@@ -1,4 +1,4 @@
-package CTI.BackEnd.model;
+package com.example.Backend.model;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;

@@ -1,0 +1,15 @@
+# Dependências e builds (cada parte do projeto tem o seu próprio também)
+node_modules/
+dist/
+
+# Logs e bancos locais gerados ao rodar o projeto
+*.log
+etl.db
+
+# Variáveis de ambiente com senhas e chaves
+.env
+.env.*
+!.env.example
+
+# Material das aulas (PDFs do professor) fica só local
+aulas/

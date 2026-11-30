@@ -1,42 +1,30 @@
 package com.example.Backend.controller;
 
 import com.example.Backend.dto.ImportacaoRequest;
-import com.example.Backend.service.PythonEtlService;
-import java.util.Map;
+import com.example.Backend.dto.ResultadoImportacaoDTO;
+import com.example.Backend.service.ImportacaoService;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+// Recebe a planilha (já lida pelo Front-end) e entrega ao Service, onde ficam as regras de validação.
 @RestController
 @RequestMapping("/api/importacao")
 public class ImportacaoController {
 
-    private final PythonEtlService pythonEtlService;
+    private final ImportacaoService service;
 
-    public ImportacaoController(PythonEtlService pythonEtlService) {
-        this.pythonEtlService = pythonEtlService;
+    public ImportacaoController(ImportacaoService service) {
+        this.service = service;
     }
 
+    // 201 se gravou; 400 (ExcelInvalidoException) ou 422 (ColunaObrigatoriaException) se a planilha não serve.
     @PostMapping
-    public ResponseEntity<Map<String, Object>> importar(@RequestBody ImportacaoRequest request) {
-        if (request.dados() == null || request.dados().isEmpty()) {
-            return ResponseEntity.badRequest().body(Map.of(
-                    "sucesso", false,
-                    "mensagem", "A importação deve conter pelo menos um registro."
-            ));
-        }
-
-        boolean enviado = pythonEtlService.enviarDadosParaPython(System.currentTimeMillis(), request.dados());
-
-        return ResponseEntity.status(HttpStatus.ACCEPTED).body(Map.of(
-                "sucesso", true,
-                "mensagem", enviado ? "Dados recebidos pelo backend e enviados ao Python." : "Dados recebidos pelo backend, mas o ETL Python não respondeu com sucesso.",
-                "nomeArquivo", request.nomeArquivo() == null ? "" : request.nomeArquivo(),
-                "totalRegistros", request.dados().size(),
-                "etlEnviado", enviado
-        ));
+    @ResponseStatus(HttpStatus.CREATED)
+    public ResultadoImportacaoDTO importar(@RequestBody ImportacaoRequest request) {
+        return service.importar(request);
     }
 }

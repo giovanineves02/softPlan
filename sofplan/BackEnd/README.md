@@ -4,7 +4,7 @@ API REST em Java/Spring Boot. É a única porta de entrada do sistema: autentica
 
 | Ambiente | URL |
 |---|---|
-| Produção | _a preencher após o deploy_ |
+| Produção | https://softplan-api.onrender.com (Render) |
 | Local | http://localhost:8080 |
 
 Visão geral do sistema: [README principal](../../README.md).

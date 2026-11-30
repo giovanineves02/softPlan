@@ -26,9 +26,9 @@ Visão geral do sistema: [README principal](../../../README.md).
 
 | Recurso | Produção | Local |
 |---|---|---|
-| Health check | _a preencher após o deploy_ | http://localhost:8000/saude |
-| Swagger (testar endpoints) | _a preencher após o deploy_ | http://localhost:8000/docs |
-| ReDoc (documentação) | _a preencher após o deploy_ | http://localhost:8000/redoc |
+| Health check | https://softplan-etl.vercel.app/saude | http://localhost:8000/saude |
+| Swagger (testar endpoints) | https://softplan-etl.vercel.app/docs | http://localhost:8000/docs |
+| ReDoc (documentação) | https://softplan-etl.vercel.app/redoc | http://localhost:8000/redoc |
 
 ### Endpoints
 

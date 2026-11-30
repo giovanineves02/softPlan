@@ -68,10 +68,10 @@ sequenceDiagram
 
 | Serviço | Produção | Local |
 |---|---|---|
-| Front-End | _a preencher após o deploy na Vercel_ | http://localhost:5173 |
-| Back-End | _a preencher após o deploy_ | http://localhost:8080 |
-| Analytics (health check) | _a preencher após o deploy_ | http://localhost:8000/saude |
-| Analytics (documentação) | _a preencher após o deploy_ | http://localhost:8000/docs e http://localhost:8000/redoc |
+| Front-End | https://softplan.vercel.app | http://localhost:5173 |
+| Back-End | https://softplan-api.onrender.com | http://localhost:8080 |
+| Analytics (health check) | https://softplan-etl.vercel.app/saude | http://localhost:8000/saude |
+| Analytics (documentação) | https://softplan-etl.vercel.app/docs e https://softplan-etl.vercel.app/redoc | http://localhost:8000/docs e http://localhost:8000/redoc |
 
 ## Como rodar localmente
 

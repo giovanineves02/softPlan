@@ -1,0 +1,20 @@
+[project]
+name = "softplan-analytics"
+version = "1.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi",
+    "pydantic",
+    "uvicorn",
+    "pandas",
+    "numpy",
+    "scipy",
+    "SQLAlchemy",
+    "psycopg[binary]",
+    "python-dotenv",
+    "openpyxl",
+]
+
+# Deploy na Vercel: o app FastAPI fica em api.py (variável "app").
+[tool.vercel]
+entrypoint = "api:app"

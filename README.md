@@ -73,6 +73,8 @@ sequenceDiagram
 | Analytics (health check) | https://softplan-etl.vercel.app/saude | http://localhost:8000/saude |
 | Analytics (documentação) | https://softplan-etl.vercel.app/docs e https://softplan-etl.vercel.app/redoc | http://localhost:8000/docs e http://localhost:8000/redoc |
 
+> A API está no plano gratuito do Render, que desliga o serviço após alguns minutos sem uso. A primeira requisição depois disso pode levar cerca de 1 minuto. As rotas da API exigem login, então abrir a URL direto no navegador retorna 401: isso indica que ela está no ar.
+
 ## Como rodar localmente
 
 Pré-requisitos: **Git**, **Node.js 20+**, **JDK 17+**, **Python 3.11+** e acesso a um **PostgreSQL**. O projeto usa o Azure Database for PostgreSQL; para o Python, também dá para usar SQLite localmente.

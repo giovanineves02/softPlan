@@ -4,7 +4,7 @@ Interface web do CTI Insights. O usuário faz login, envia a planilha de cliente
 
 | Ambiente | URL |
 |---|---|
-| Produção (Vercel) | _a preencher após o deploy_ |
+| Produção (Vercel) | https://softplan.vercel.app |
 | Local | http://localhost:5173 |
 
 Visão geral do sistema e ordem para subir as camadas: [README principal](../../README.md).
@@ -169,7 +169,7 @@ O Back-End precisa estar rodando em `localhost:8080`. Em desenvolvimento, o `vit
 
 | Variável | Quando usar | Exemplo |
 |---|---|---|
-| `VITE_API_URL` | Produção, quando a API está em outro domínio. Em dev fica vazia (usa o proxy). | `https://cti-insights-api.exemplo.com` |
+| `VITE_API_URL` | Produção, quando a API está em outro domínio. Em dev fica vazia (usa o proxy). | `https://softplan-api.onrender.com` |
 
 Copie `.env.example` para `.env` e preencha.
 

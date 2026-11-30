@@ -1,3 +1,5 @@
+"""Etapa de análise: estatística descritiva do faturamento e contagens por categoria."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -7,52 +9,53 @@ import pandas as pd
 from scipy import stats
 
 
-def _resumo_serie(series: pd.Series) -> dict[str, float | int]:
+def resumo_faturamento(series: pd.Series) -> dict[str, float]:
+    """Média, mediana, desvio padrão (amostral), mínimo, máximo, amplitude, coeficiente de variação e quartis.
+
+    Valores vazios ou inválidos são ignorados (não contam como zero).
+    """
     dados = pd.to_numeric(series, errors="coerce").dropna()
     if dados.empty:
-        return {
-            "media": 0.0,
-            "mediana": 0.0,
-            "desvio_padrao": 0.0,
-            "minimo": 0.0,
-            "maximo": 0.0,
-            "q1": 0.0,
-            "q3": 0.0,
-        }
+        return {chave: 0.0 for chave in (
+            "media", "mediana", "desvio_padrao", "minimo", "maximo", "amplitude",
+            "coeficiente_variacao", "quartil_1", "quartil_3", "intervalo_interquartil", "total_faturamento")}
 
+    media = float(dados.mean())
+    desvio = float(dados.std(ddof=1)) if len(dados) > 1 else 0.0
+    q1 = float(dados.quantile(0.25))
+    q3 = float(dados.quantile(0.75))
     return {
-        "media": float(dados.mean()),
+        "media": media,
         "mediana": float(dados.median()),
-        "desvio_padrao": float(dados.std(ddof=1)) if len(dados) > 1 else 0.0,
+        "desvio_padrao": desvio,
         "minimo": float(dados.min()),
         "maximo": float(dados.max()),
-        "q1": float(dados.quantile(0.25)),
-        "q3": float(dados.quantile(0.75)),
+        "amplitude": float(dados.max() - dados.min()),
+        # CV = desvio / média, em %. Até ~30%: clientes parecidos; acima: carteira heterogênea.
+        "coeficiente_variacao": (desvio / media * 100) if media else 0.0,
+        "quartil_1": q1,
+        "quartil_3": q3,
+        "intervalo_interquartil": q3 - q1,
+        "total_faturamento": float(dados.sum()),
     }
 
 
 def _agrupar(df: pd.DataFrame, coluna: str) -> list[dict[str, Any]]:
     if coluna not in df.columns:
         return []
-    agrupado = df[coluna].dropna().value_counts().reset_index()
-    agrupado.columns = [coluna, "clientes"]
-    return agrupado.to_dict(orient="records")
+    valores = df[coluna].replace("", np.nan).dropna()
+    return [{coluna: str(chave), "clientes": int(qtd)} for chave, qtd in valores.value_counts().items()]
 
 
 def _por_servico(df: pd.DataFrame) -> list[dict[str, Any]]:
-    if "servicos_contratados" not in df.columns:
-        return []
-    todos = []
-    for lista in df["servicos_contratados"].dropna():
-        if isinstance(lista, list):
-            todos.extend(lista)
+    todos = [servico for lista in df.get("servicos_contratados", []) if isinstance(lista, list) for servico in lista]
     if not todos:
         return []
-    serie = pd.Series(todos)
-    return serie.value_counts().reset_index().rename(columns={"index": "servico", 0: "quantidade"}).to_dict(orient="records")
+    return [{"servico": str(nome), "quantidade": int(qtd)} for nome, qtd in pd.Series(todos).value_counts().items()]
 
 
 def _por_mes(df: pd.DataFrame) -> list[dict[str, Any]]:
+    """Série temporal: quantidade de contratações por mês (evolução de contratações)."""
     if "data_contratacao" not in df.columns:
         return []
     serie = pd.to_datetime(df["data_contratacao"], errors="coerce").dropna()
@@ -63,33 +66,53 @@ def _por_mes(df: pd.DataFrame) -> list[dict[str, Any]]:
 
 
 def _correlacao(df: pd.DataFrame) -> float:
+    """Correlação de Pearson entre faturamento anual e quantidade de serviços contratados."""
     if df.empty or "faturamento_anual" not in df.columns:
         return 0.0
-    faturamento = pd.to_numeric(df["faturamento_anual"], errors="coerce")
-    servicos_qtd = df["servicos_contratados"].apply(lambda value: len(value) if isinstance(value, list) else 0)
-    dados = pd.DataFrame({"faturamento": faturamento, "servicos_qtd": servicos_qtd}).dropna()
-    if dados.shape[0] < 2:
+    dados = pd.DataFrame({
+        "faturamento": pd.to_numeric(df["faturamento_anual"], errors="coerce"),
+        "servicos_qtd": df["servicos_contratados"].apply(lambda v: len(v) if isinstance(v, list) else 0),
+    }).dropna()
+    if dados.shape[0] < 2 or dados["faturamento"].nunique() < 2 or dados["servicos_qtd"].nunique() < 2:
         return 0.0
     corr = np.corrcoef(dados["servicos_qtd"], dados["faturamento"])[0, 1]
-    if np.isnan(corr):
-        return 0.0
-    return float(corr)
+    return 0.0 if np.isnan(corr) else float(corr)
 
 
-def moda(series: pd.Series) -> list[tuple[str, int]]:
-    if series.empty:
-        return []
-    return list(series.dropna().value_counts().head(5).items())
+def teste_normalidade(series: pd.Series) -> dict[str, Any]:
+    """Shapiro-Wilk sobre o faturamento (H0: os dados seguem distribuição normal).
+
+    p-valor < 0,05 -> rejeita H0: não é normal, então a mediana descreve melhor o "cliente típico" que a média.
+    Precisa de pelo menos 3 valores diferentes.
+    """
+    dados = pd.to_numeric(series, errors="coerce").dropna()
+    if len(dados) < 3 or dados.nunique() < 3:
+        return {"teste": "Shapiro-Wilk", "aplicado": False, "motivo": "São necessários pelo menos 3 valores diferentes."}
+    estatistica, p_valor = stats.shapiro(dados)
+    return {
+        "teste": "Shapiro-Wilk",
+        "aplicado": True,
+        "estatistica": float(estatistica),
+        "p_valor": float(p_valor),
+        "normal": bool(p_valor >= 0.05),
+    }
+
+
+def moda(series: pd.Series) -> list[list[Any]]:
+    """Os 5 valores mais frequentes, como [valor, quantidade]."""
+    valores = series.replace("", np.nan).dropna()
+    return [[str(chave), int(qtd)] for chave, qtd in valores.value_counts().head(5).items()]
 
 
 def calcular(res: dict[str, Any], linhas_recebidas: int) -> dict[str, Any]:
-    dados = res.get("dados", [])
-    df = pd.DataFrame(dados)
+    df = pd.DataFrame(res.get("dados", []))
+    descartadas = int(res.get("linhas_descartadas", 0))
 
     if df.empty:
         return {
             "linhas_recebidas": linhas_recebidas,
             "linhas_validas": 0,
+            "linhas_descartadas": descartadas,
             "resumo": {},
             "por_segmento": [],
             "por_nivel": [],
@@ -98,44 +121,34 @@ def calcular(res: dict[str, Any], linhas_recebidas: int) -> dict[str, Any]:
             "por_mes": [],
             "correlacao": 0.0,
             "moda": {"segmento": [], "nivel_cliente": [], "servicos_contratados": []},
+            "avisos": res.get("avisos", []),
         }
 
-    df["servicos_contratados"] = df["servicos_contratados"].apply(lambda value: value if isinstance(value, list) else [])
-    faturamento = pd.to_numeric(df["faturamento_anual"], errors="coerce").fillna(0.0)
+    df["servicos_contratados"] = df["servicos_contratados"].apply(lambda v: v if isinstance(v, list) else [])
 
     resumo = {
         "linhas_recebidas": linhas_recebidas,
         "linhas_validas": int(len(df)),
-        "media": float(faturamento.mean()),
-        "mediana": float(faturamento.median()),
-        "desvio_padrao": float(faturamento.std(ddof=1)) if len(faturamento) > 1 else 0.0,
-        "minimo": float(faturamento.min()),
-        "maximo": float(faturamento.max()),
-        "total_faturamento": float(faturamento.sum()),
-        "quartil_1": float(faturamento.quantile(0.25)),
-        "quartil_3": float(faturamento.quantile(0.75)),
+        "linhas_descartadas": descartadas,
+        **resumo_faturamento(df["faturamento_anual"]),
     }
-
-    por_segmento = _agrupar(df, "segmento")
-    por_nivel = _agrupar(df, "nivel_cliente")
-    por_consultor = _agrupar(df, "consultor")
-    por_servico = _por_servico(df)
-    por_mes = _por_mes(df)
-    correlacao = _correlacao(df)
 
     return {
         "linhas_recebidas": linhas_recebidas,
         "linhas_validas": int(len(df)),
+        "linhas_descartadas": descartadas,
         "resumo": resumo,
-        "por_segmento": por_segmento,
-        "por_nivel": por_nivel,
-        "por_consultor": por_consultor,
-        "por_servico": por_servico,
-        "por_mes": por_mes,
-        "correlacao": correlacao,
+        "por_segmento": _agrupar(df, "segmento"),
+        "por_nivel": _agrupar(df, "nivel_cliente"),
+        "por_consultor": _agrupar(df, "consultor"),
+        "por_servico": _por_servico(df),
+        "por_mes": _por_mes(df),
+        "correlacao": _correlacao(df),
+        "normalidade_faturamento": teste_normalidade(df["faturamento_anual"]),
         "moda": {
             "segmento": moda(df["segmento"]),
             "nivel_cliente": moda(df["nivel_cliente"]),
-            "servicos_contratados": moda(pd.Series([item for lista in df["servicos_contratados"] for item in lista])),
+            "servicos_contratados": moda(pd.Series([s for lista in df["servicos_contratados"] for s in lista], dtype=object)),
         },
+        "avisos": res.get("avisos", []),
     }

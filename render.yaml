@@ -1,4 +1,4 @@
-# Blueprint do Render: API Spring Boot (sofplan/BackEnd) no plano gratuito.
+# Blueprint do Render: API Spring Boot (sofplan/BackEnd) e ETL Python (sofplan/CienciaD/analytics-python) no plano gratuito.
 # Os valores marcados com "sync: false" são preenchidos no painel do Render (não ficam no GitHub).
 services:
   - type: web
@@ -25,3 +25,22 @@ services:
         sync: false
       - key: CORS_ALLOWED_ORIGINS
         value: https://softplan.vercel.app,https://softplan-*-giovani-neves.vercel.app,http://localhost:*
+
+  # Serviço Python de análise (FastAPI). Documentação em /docs.
+  - type: web
+    name: softplan-etl
+    runtime: python
+    plan: free
+    region: ohio
+    rootDir: sofplan/CienciaD/analytics-python
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn api:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /saude
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: DATABASE_URL
+        sync: false
+      - key: ETL_API_KEY
+        sync: false

@@ -41,6 +41,8 @@ public class SecurityConfig {
                         // Só login e troca de senha (que já exige a senha atual) são públicos.
                         // Cadastro de usuários/consultores e importação exigem token JWT válido.
                         .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/password/change").permitAll()
+                        // Página do Swagger é pública; as rotas testadas nela continuam exigindo o token.
+                        .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .anyRequest().authenticated())
                 .authenticationProvider(authenticationProvider)
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
